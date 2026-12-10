@@ -1,0 +1,22 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "RSM3000 Solar Router Setup",
+        "description": "Enter the hostname (e.g., rsm3000) or IP address of your router.",
+        "data": {
+          "host": "Hostname or IP address",
+          "scan_interval": "Polling interval (seconds)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the RSM3000 router at this address.",
+      "invalid_response": "Invalid response received from the router API.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This RSM3000 router is already configured."
+    }
+  }
+}

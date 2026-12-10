@@ -1,0 +1,330 @@
+# Loads default set of integrations. Do not remove.
+default_config:
+
+# Load frontend themes from the themes folder
+frontend:
+  themes: !include_dir_merge_named themes
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
+# ==============================================================================
+# REST COMMANDS : Commandes HTTP POST envoyées vers l'API du routeur solaire
+# ==============================================================================
+rest_command:
+  # Changer le mode de fonctionnement (AUTO, MANUAL, FORCED, STOP)
+  rsm3000_set_mode:
+    url: "http://rsm3000/api/home_asistance"
+    method: POST
+    headers:
+      content-type: "application/json"
+    payload: '{"mode": "{{ mode }}"}'
+
+  # Définir le pourcentage précis d'un triac en mode manuel (0 à 100%)
+  rsm3000_set_triac:
+    url: "http://rsm3000/api/home_asistance"
+    method: POST
+    headers:
+      content-type: "application/json"
+    payload: '{"triac": {{ triac | int }}, "ratio": {{ ratio | int }}}'
+
+  # Commander un relais (relay: 1 ou 2, state: true ou false)
+  rsm3000_set_relay:
+    url: "http://rsm3000/api/home_asistance"
+    method: POST
+    headers:
+      content-type: "application/json"
+    payload: '{"relay": {{ relay | int }}, "state": {{ state | lower }}}'
+
+# ==============================================================================
+# CAPTEUR REST : Lecture périodique de l'état du routeur
+# ==============================================================================
+sensor:
+  - platform: rest
+    name: "RSM3000 API"
+    resource: "http://rsm3000/api/home_asistance"
+    scan_interval: 3
+    json_attributes:
+      - v1_w
+      - v2_w
+      - r1_w
+      - r2_w
+      - cumul_v1_kwh
+      - cumul_v2_kwh
+      - jsy_w
+      - jsy_c1_w
+      - jsy_c2_w
+      - jsy_total_w
+      - temperature_v1
+      - temperature_v2
+      - temperature_interne
+      - triac1_ratio
+      - triac2_ratio
+      - relay1
+      - relay2
+      - fan
+      - mode
+    value_template: "{{ value_json.mode }}"
+
+# ==============================================================================
+# TEMPLATES HOME ASSISTANT : Contrôles, Curseurs, Boutons et Capteurs
+# ==============================================================================
+template:
+  # ----------------------------------------------------------------------------
+  # SÉLECTION DU MODE (Liste déroulante)
+  # ----------------------------------------------------------------------------
+  - select:
+      - name: "RSM3000 Mode"
+        unique_id: rsm3000_select_mode
+        icon: mdi:tune
+        state: "{{ state_attr('sensor.rsm3000_api', 'mode') | default('AUTO') }}"
+        options:
+          - "AUTO"
+          - "MANUAL"
+          - "FORCED"
+          - "STOP"
+        select_option:
+          - action: rest_command.rsm3000_set_mode
+            data:
+              mode: "{{ option }}"
+          - delay: "00:00:01"
+          - action: homeassistant.update_entity
+            target:
+              entity_id: sensor.rsm3000_api
+
+  # ----------------------------------------------------------------------------
+  # POURCENTAGE PRÉCIS TRIACS EN MODE MANUEL (0 à 100%)
+  # ----------------------------------------------------------------------------
+  - number:
+      - name: "RSM3000 Triac 1 Pourcentage"
+        unique_id: rsm3000_triac1_pourcentage
+        icon: mdi:percent
+        min: 0
+        max: 100
+        step: 1
+        unit_of_measurement: "%"
+        state: "{{ state_attr('sensor.rsm3000_api', 'triac1_ratio') | default(0) | int }}"
+        set_value:
+          - action: rest_command.rsm3000_set_triac
+            data:
+              triac: 1
+              ratio: "{{ value }}"
+          - delay: "00:00:01"
+          - action: homeassistant.update_entity
+            target:
+              entity_id: sensor.rsm3000_api
+
+      - name: "RSM3000 Triac 2 Pourcentage"
+        unique_id: rsm3000_triac2_pourcentage
+        icon: mdi:percent
+        min: 0
+        max: 100
+        step: 1
+        unit_of_measurement: "%"
+        state: "{{ state_attr('sensor.rsm3000_api', 'triac2_ratio') | default(0) | int }}"
+        set_value:
+          - action: rest_command.rsm3000_set_triac
+            data:
+              triac: 2
+              ratio: "{{ value }}"
+          - delay: "00:00:01"
+          - action: homeassistant.update_entity
+            target:
+              entity_id: sensor.rsm3000_api
+
+  # ----------------------------------------------------------------------------
+  # COMMANDE DES RELAIS (Interrupteurs ON/OFF)
+  # ----------------------------------------------------------------------------
+  - switch:
+      - name: "RSM3000 Relais 1 Commande"
+        unique_id: rsm3000_switch_relais1
+        icon: mdi:electric-switch
+        state: "{{ is_state_attr('sensor.rsm3000_api', 'relay1', true) }}"
+        turn_on:
+          - action: rest_command.rsm3000_set_relay
+            data:
+              relay: 1
+              state: true
+          - delay: "00:00:01"
+          - action: homeassistant.update_entity
+            target:
+              entity_id: sensor.rsm3000_api
+        turn_off:
+          - action: rest_command.rsm3000_set_relay
+            data:
+              relay: 1
+              state: false
+          - delay: "00:00:01"
+          - action: homeassistant.update_entity
+            target:
+              entity_id: sensor.rsm3000_api
+
+      - name: "RSM3000 Relais 2 Commande"
+        unique_id: rsm3000_switch_relais2
+        icon: mdi:electric-switch
+        state: "{{ is_state_attr('sensor.rsm3000_api', 'relay2', true) }}"
+        turn_on:
+          - action: rest_command.rsm3000_set_relay
+            data:
+              relay: 2
+              state: true
+          - delay: "00:00:01"
+          - action: homeassistant.update_entity
+            target:
+              entity_id: sensor.rsm3000_api
+        turn_off:
+          - action: rest_command.rsm3000_set_relay
+            data:
+              relay: 2
+              state: false
+          - delay: "00:00:01"
+          - action: homeassistant.update_entity
+            target:
+              entity_id: sensor.rsm3000_api
+
+  # ----------------------------------------------------------------------------
+  # BOUTONS D'ACTION RAPIDE POUR LES MODES
+  # ----------------------------------------------------------------------------
+  - button:
+      - name: "RSM3000 Mode Auto"
+        unique_id: rsm3000_btn_mode_auto
+        icon: mdi:autorenew
+        press:
+          - action: rest_command.rsm3000_set_mode
+            data:
+              mode: "AUTO"
+          - delay: "00:00:01"
+          - action: homeassistant.update_entity
+            target:
+              entity_id: sensor.rsm3000_api
+
+      - name: "RSM3000 Mode Manuel"
+        unique_id: rsm3000_btn_mode_manual
+        icon: mdi:hand-back-right
+        press:
+          - action: rest_command.rsm3000_set_mode
+            data:
+              mode: "MANUAL"
+          - delay: "00:00:01"
+          - action: homeassistant.update_entity
+            target:
+              entity_id: sensor.rsm3000_api
+
+      - name: "RSM3000 Mode Forcé"
+        unique_id: rsm3000_btn_mode_forced
+        icon: mdi:flash-alert
+        press:
+          - action: rest_command.rsm3000_set_mode
+            data:
+              mode: "FORCED"
+          - delay: "00:00:01"
+          - action: homeassistant.update_entity
+            target:
+              entity_id: sensor.rsm3000_api
+
+      - name: "RSM3000 Mode Arrêt (STOP)"
+        unique_id: rsm3000_btn_mode_stop
+        icon: mdi:stop-circle
+        press:
+          - action: rest_command.rsm3000_set_mode
+            data:
+              mode: "STOP"
+          - delay: "00:00:01"
+          - action: homeassistant.update_entity
+            target:
+              entity_id: sensor.rsm3000_api
+
+  # ----------------------------------------------------------------------------
+  # CAPTEURS DE MESURE (Puissances, Énergies, Températures, Ratios)
+  # ----------------------------------------------------------------------------
+  - sensor:
+      # --- Puissances (W) ---
+      - name: "RSM3000 Voie 1 - Puissance"
+        unique_id: rsm3000_voie1_puissance
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        state: "{{ state_attr('sensor.rsm3000_api', 'jsy_c1_w') | default(0) }}"
+
+      - name: "RSM3000 Voie 2 - Puissance"
+        unique_id: rsm3000_voie2_puissance
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        state: "{{ state_attr('sensor.rsm3000_api', 'jsy_c2_w') | default(0) }}"
+
+      - name: "RSM3000 Puissance Totale"
+        unique_id: rsm3000_puissance_totale
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        state: "{{ state_attr('sensor.rsm3000_api', 'jsy_total_w') | default(0) }}"
+
+      # --- Énergies Cumulées (kWh) ---
+      - name: "RSM3000 Voie 1 - Énergie Totale"
+        unique_id: rsm3000_voie1_energie
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total_increasing
+        state: "{{ state_attr('sensor.rsm3000_api', 'cumul_v1_kwh') | default(0) }}"
+
+      - name: "RSM3000 Voie 2 - Énergie Totale"
+        unique_id: rsm3000_voie2_energie
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total_increasing
+        state: "{{ state_attr('sensor.rsm3000_api', 'cumul_v2_kwh') | default(0) }}"
+
+      # --- Températures (°C) ---
+      - name: "RSM3000 Température Interne"
+        unique_id: rsm3000_temp_interne
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ state_attr('sensor.rsm3000_api', 'temperature_interne') | default(0) }}"
+
+      - name: "RSM3000 Température Sonde Voie 1"
+        unique_id: rsm3000_temp_v1
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ state_attr('sensor.rsm3000_api', 'temperature_v1') | default(0) }}"
+
+      - name: "RSM3000 Température Sonde Voie 2"
+        unique_id: rsm3000_temp_v2
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ state_attr('sensor.rsm3000_api', 'temperature_v2') | default(0) }}"
+
+      # --- Ratios Triacs & Mode ---
+      - name: "RSM3000 Triac 1 Ratio"
+        unique_id: rsm3000_triac1_ratio
+        unit_of_measurement: "%"
+        state: "{{ state_attr('sensor.rsm3000_api', 'triac1_ratio') | default(0) }}"
+
+      - name: "RSM3000 Triac 2 Ratio"
+        unique_id: rsm3000_triac2_ratio
+        unit_of_measurement: "%"
+        state: "{{ state_attr('sensor.rsm3000_api', 'triac2_ratio') | default(0) }}"
+
+      - name: "RSM3000 Mode Actuel"
+        unique_id: rsm3000_mode_actuel
+        state: "{{ state_attr('sensor.rsm3000_api', 'mode') | default('INCONNU') }}"
+
+  # ----------------------------------------------------------------------------
+  # CAPTEURS BINAIRES (Relais et Ventilateur)
+  # ----------------------------------------------------------------------------
+  - binary_sensor:
+      - name: "RSM3000 Relais 1"
+        unique_id: rsm3000_relais1
+        state: "{{ is_state_attr('sensor.rsm3000_api', 'relay1', true) }}"
+
+      - name: "RSM3000 Relais 2"
+        unique_id: rsm3000_relais2
+        state: "{{ is_state_attr('sensor.rsm3000_api', 'relay2', true) }}"
+
+      - name: "RSM3000 Ventilateur"
+        unique_id: rsm3000_ventilateur
+        state: "{{ is_state_attr('sensor.rsm3000_api', 'fan', true) }}"

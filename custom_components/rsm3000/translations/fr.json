@@ -1,0 +1,22 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configuration du routeur solaire RSM3000",
+        "description": "Saisissez le nom d'hôte (ex. rsm3000) ou l'adresse IP de votre routeur.",
+        "data": {
+          "host": "Nom d'hôte ou adresse IP",
+          "scan_interval": "Intervalle de rafraîchissement (secondes)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossible de joindre le routeur RSM3000 à cette adresse.",
+      "invalid_response": "Réponse invalide reçue depuis l'API du routeur.",
+      "unknown": "Erreur inattendue."
+    },
+    "abort": {
+      "already_configured": "Ce routeur RSM3000 est déjà configuré."
+    }
+  }
+}
