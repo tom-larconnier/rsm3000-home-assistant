@@ -1,11 +1,11 @@
 {
   "domain": "rsm3000",
   "name": "RSM3000 Routeur Solaire",
-  "codeowners": ["@toml"],
+  "codeowners": ["@tom-larconnier"],
   "config_flow": true,
-  "documentation": "https://github.com/toml/home_asistance",
+  "documentation": "https://github.com/tom-larconnier/rsm3000-home-assistant",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/toml/home_asistance/issues",
+  "issue_tracker": "https://github.com/tom-larconnier/rsm3000-home-assistant/issues",
   "requirements": [],
   "version": "1.0.0"
 }
