@@ -56,8 +56,6 @@ sensor:
       - jsy_c1_w
       - jsy_c2_w
       - jsy_total_w
-      - temperature_v1
-      - temperature_v2
       - temperature_interne
       - triac1_ratio
       - triac2_ratio
@@ -283,20 +281,6 @@ template:
         device_class: temperature
         state_class: measurement
         state: "{{ state_attr('sensor.rsm3000_api', 'temperature_interne') | default(0) }}"
-
-      - name: "RSM3000 Température Sonde Voie 1"
-        unique_id: rsm3000_temp_v1
-        unit_of_measurement: "°C"
-        device_class: temperature
-        state_class: measurement
-        state: "{{ state_attr('sensor.rsm3000_api', 'temperature_v1') | default(0) }}"
-
-      - name: "RSM3000 Température Sonde Voie 2"
-        unique_id: rsm3000_temp_v2
-        unit_of_measurement: "°C"
-        device_class: temperature
-        state_class: measurement
-        state: "{{ state_attr('sensor.rsm3000_api', 'temperature_v2') | default(0) }}"
 
       # --- Ratios Triacs & Mode ---
       - name: "RSM3000 Triac 1 Ratio"

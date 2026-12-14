@@ -11,7 +11,7 @@ Intégration personnalisée (compatible **HACS**) pour piloter et superviser le 
 - **Capteurs de mesure** (`sensor`) :
   - Puissances instantanées (W) : Voie 1 (`jsy_c1_w`), Voie 2 (`jsy_c2_w`), Totale (`jsy_total_w`)
   - Énergies cumulées (kWh) : Voie 1 (`cumul_v1_kwh`), Voie 2 (`cumul_v2_kwh`)
-  - Températures (°C) : Interne, Sonde Voie 1, Sonde Voie 2
+  - Température (°C) : Interne (`temperature_interne`)
   - Ratios Triac 1 & 2 (%) et Mode actuel
 - **Capteurs binaires** (`binary_sensor`) : État Relais 1, Relais 2 et Ventilateur
 
